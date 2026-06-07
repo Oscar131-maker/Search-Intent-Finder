@@ -7,7 +7,9 @@ SERPER_API_KEY = os.getenv("SERPER_API_KEY", "")
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.1-flash-lite")
 
-DATABASE_URL = os.getenv("DATABASE_URL", "postgresql+asyncpg://postgres:postgres@localhost:5432/search_intent_finder")
+_raw_db_url = os.getenv("DATABASE_URL", "postgresql+asyncpg://postgres:postgres@localhost:5432/search_intent_finder")
+# Railway provides postgresql:// but asyncpg needs postgresql+asyncpg://
+DATABASE_URL = _raw_db_url.replace("postgresql://", "postgresql+asyncpg://", 1) if not "asyncpg" in _raw_db_url else _raw_db_url
 
 # Auth / JWT
 JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY", "CHANGE-THIS-TO-A-RANDOM-SECRET-IN-PRODUCTION")
