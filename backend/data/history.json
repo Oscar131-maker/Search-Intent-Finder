@@ -1,0 +1,110 @@
+[
+  {
+    "id": "0d024a81-84aa-4a02-810d-a100a2569cf1",
+    "name": "Análisis 2026-06-06 (731 kws)",
+    "created_at": "2026-06-06T14:29:42.934542",
+    "total_keywords": 731,
+    "settings": {
+      "language": "es",
+      "country": "es",
+      "limit": 0
+    },
+    "results_file": "C:\\Storage\\DEV\\SEO\\Search Intent FInder\\code\\backend\\data\\0d024a81-84aa-4a02-810d-a100a2569cf1.json"
+  },
+  {
+    "id": "2e9cbfc2-44bb-4bcf-9a7d-fb428f522edc",
+    "name": "Análisis 2026-06-06 (100 kws)",
+    "created_at": "2026-06-06T13:56:14.069973",
+    "total_keywords": 100,
+    "settings": {
+      "language": "es",
+      "country": "es",
+      "limit": 100
+    },
+    "results_file": "C:\\Storage\\DEV\\SEO\\Search Intent FInder\\code\\backend\\data\\2e9cbfc2-44bb-4bcf-9a7d-fb428f522edc.json"
+  },
+  {
+    "id": "08840d6e-de07-4551-aa0f-cca4f15f25af",
+    "name": "Análisis 2026-06-06 (100 kws)",
+    "created_at": "2026-06-06T13:45:44.570744",
+    "total_keywords": 100,
+    "settings": {
+      "language": "es",
+      "country": "es",
+      "limit": 100
+    },
+    "results_file": "C:\\Storage\\DEV\\SEO\\Search Intent FInder\\code\\backend\\data\\08840d6e-de07-4551-aa0f-cca4f15f25af.json"
+  },
+  {
+    "id": "b71fb25b-c818-45c1-8ab4-9a3fd6779e9e",
+    "name": "Análisis 2026-06-06 (100 kws)",
+    "created_at": "2026-06-06T13:02:43.745779",
+    "total_keywords": 100,
+    "settings": {
+      "language": "es",
+      "country": "es",
+      "limit": 100
+    },
+    "results_file": "C:\\Storage\\DEV\\SEO\\Search Intent FInder\\code\\backend\\data\\b71fb25b-c818-45c1-8ab4-9a3fd6779e9e.json"
+  },
+  {
+    "id": "84d199ee-4f85-4eed-836d-d776ece6a92e",
+    "name": "Análisis 2026-06-06 (100 kws)",
+    "created_at": "2026-06-06T12:18:33.936554",
+    "total_keywords": 100,
+    "settings": {
+      "language": "es",
+      "country": "es",
+      "limit": 100
+    },
+    "results_file": "C:\\Storage\\DEV\\SEO\\Search Intent FInder\\code\\backend\\data\\84d199ee-4f85-4eed-836d-d776ece6a92e.json"
+  },
+  {
+    "id": "161d87e7-fd49-4b63-ae80-ccfb0d17fe32",
+    "name": "Análisis 2026-06-05 (100 kws)",
+    "created_at": "2026-06-05T17:29:28.939790",
+    "total_keywords": 100,
+    "settings": {
+      "language": "es",
+      "country": "es",
+      "limit": 100
+    },
+    "results_file": "C:\\Storage\\DEV\\SEO\\Search Intent FInder\\code\\backend\\data\\161d87e7-fd49-4b63-ae80-ccfb0d17fe32.json"
+  },
+  {
+    "id": "569f7146-ba93-4cc9-a661-abb5b3b9b713",
+    "name": "Análisis 2026-06-04 (100 kws)",
+    "created_at": "2026-06-04T17:59:48.361966",
+    "total_keywords": 100,
+    "settings": {
+      "language": "es",
+      "country": "es",
+      "limit": 100
+    },
+    "results_file": "C:\\Storage\\DEV\\SEO\\Search Intent FInder\\code\\backend\\data\\569f7146-ba93-4cc9-a661-abb5b3b9b713.json"
+  },
+  {
+    "id": "dc2e46d2-16c3-4794-8e3a-01050f872fb8",
+    "name": "Análisis 2026-06-04 (5 kws)",
+    "created_at": "2026-06-04T17:55:09.883640",
+    "total_keywords": 5,
+    "settings": {
+      "language": "es",
+      "country": "es",
+      "limit": 5
+    },
+    "results_file": "C:\\Storage\\DEV\\SEO\\Search Intent FInder\\code\\backend\\data\\dc2e46d2-16c3-4794-8e3a-01050f872fb8.json"
+  },
+  {
+    "id": "134b9bfa-ad98-4034-b77c-e3cfd929113a",
+    "name": "Análisis 2026-06-04 (3 kws)",
+    "created_at": "2026-06-04T17:51:22.394731",
+    "total_keywords": 3,
+    "settings": {
+      "language": "es",
+      "country": "es",
+      "limit": 3
+    },
+    "results_file": "C:\\Storage\\DEV\\SEO\\Search Intent FInder\\code\\backend\\data\\134b9bfa-ad98-4034-b77c-e3cfd929113a.json"
+  }
+]

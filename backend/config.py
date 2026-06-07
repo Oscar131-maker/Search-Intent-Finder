@@ -1,0 +1,33 @@
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
+
+SERPER_API_KEY = os.getenv("SERPER_API_KEY", "")
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.1-flash-lite")
+
+DATABASE_URL = os.getenv("DATABASE_URL", "postgresql+asyncpg://postgres:postgres@localhost:5432/search_intent_finder")
+
+# Auth / JWT
+JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY", "CHANGE-THIS-TO-A-RANDOM-SECRET-IN-PRODUCTION")
+JWT_ALGORITHM = "HS256"
+JWT_EXPIRE_MINUTES = int(os.getenv("JWT_EXPIRE_MINUTES", "1440"))  # 24 hours
+
+# Admin user (single-user app)
+ADMIN_EMAIL = os.getenv("ADMIN_EMAIL", "admin@searchintent.local")
+ADMIN_USERNAME = os.getenv("ADMIN_USERNAME", "admin")
+ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "")  # Required on first run
+
+SERP_LOCATION = os.getenv("SERP_LOCATION", "Mexico")
+SERP_LANGUAGE = os.getenv("SERP_LANGUAGE", "es")
+SERP_COUNTRY = os.getenv("SERP_COUNTRY", "mx")
+
+OVERLAP_THRESHOLD = float(os.getenv("OVERLAP_THRESHOLD", "0.35"))
+MAX_CONCURRENT_REQUESTS = int(os.getenv("MAX_CONCURRENT_REQUESTS", "3"))
+
+UPLOAD_DIR = os.path.join(os.path.dirname(__file__), "uploads")
+RESULTS_DIR = os.path.join(os.path.dirname(__file__), "results")
+
+os.makedirs(UPLOAD_DIR, exist_ok=True)
+os.makedirs(RESULTS_DIR, exist_ok=True)
