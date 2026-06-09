@@ -409,12 +409,19 @@ async def async_run_analysis(job_id: str, file_path: str, limit: int = 0):
             all_results.append(result_row)
             keywords_serp_data.append(serp_entry)
 
+        # Separar resultados exitosos de errores antes de clustering
+        ok_results = [r for r in all_results if r.get("intencion_clasica") != "Error"]
+        error_results = [r for r in all_results if r.get("intencion_clasica") == "Error"]
+        ok_keywords_set = {r["keyword"] for r in ok_results}
+        # Solo pasar keywords exitosas al clustering
+        ok_serp_data = [s for s in keywords_serp_data if s["keyword"] in ok_keywords_set]
+
         # PASO 4: Clustering por overlap de dominios
-        add_log(job, "info", f"Clustering: {len(all_results)} resultados procesados")
+        add_log(job, "info", f"Clustering: {len(ok_results)} resultados exitosos ({len(error_results)} con error, excluidos de clustering)")
         job["current_step"] = "Agrupando por overlap de dominios"
         job["progress"] = len(keywords)
 
-        overlap_groups = assign_overlap_groups(keywords_serp_data)
+        overlap_groups = assign_overlap_groups(ok_serp_data)
 
         # Agregar grupo de overlap a cada resultado
         for result in all_results:
@@ -424,10 +431,10 @@ async def async_run_analysis(job_id: str, file_path: str, limit: int = 0):
         add_log(job, "info", "Clasificando Páginas Pilar con clustering escalonado...")
         job["current_step"] = "Clasificando Páginas Pilar"
 
-        pillar_groups = cluster_for_pillars_tiered(keywords_serp_data, primary_threshold=0.20, merge_threshold=0.10)
+        pillar_groups = cluster_for_pillars_tiered(ok_serp_data, primary_threshold=0.20, merge_threshold=0.10)
         multi_kw_groups = sum(1 for g in pillar_groups if len(g) > 1)
         singleton_groups = sum(1 for g in pillar_groups if len(g) == 1)
-        add_log(job, "info", f"Clustering escalonado: {len(pillar_groups)} grupos pilar ({multi_kw_groups} multi-keyword, {singleton_groups} solitarios) de {len(all_results)} keywords")
+        add_log(job, "info", f"Clustering escalonado: {len(pillar_groups)} grupos pilar ({multi_kw_groups} multi-keyword, {singleton_groups} solitarios) de {len(ok_results)} keywords")
 
         # Construir lookup de dominios por keyword
         kw_domains_map = {entry["keyword"]: entry.get("top_10_domains", set()) for entry in keywords_serp_data}
@@ -516,6 +523,12 @@ async def async_run_analysis(job_id: str, file_path: str, limit: int = 0):
 
         # Agregar datos de pilar a cada resultado
         for result in all_results:
+            # Error keywords keep their error status, don't assign pilar
+            if result.get("intencion_clasica") == "Error":
+                result["pagina_pilar"] = "Error"
+                result["pilar_slug"] = ""
+                result["tipo_contenido"] = "Error"
+                continue
             pi = pillar_results.get(result["keyword"], {})
             result["pagina_pilar"] = pi.get("pagina_pilar", "Sin clasificar")
             result["pilar_slug"] = pi.get("pilar_slug", "")
@@ -540,7 +553,7 @@ async def async_run_analysis(job_id: str, file_path: str, limit: int = 0):
 
         macro_result = await async_consolidate_macro_pillars(
             micro_pillar_data=micro_pillar_data,
-            total_keywords=len(all_results),
+            total_keywords=len(ok_results),
         )
 
         macro_pilares = macro_result.get("macro_pilares", [])
@@ -549,13 +562,26 @@ async def async_run_analysis(job_id: str, file_path: str, limit: int = 0):
         # Reasignar keywords a macro-pilares
         if macro_pilares:
             # Construir lookup: keyword -> macro-pilar info
+            # Resolve micro_clusters_incluidos indices to actual keywords
             macro_lookup = {}
             for mp in macro_pilares:
                 mp_name = mp.get("nombre_macro_pilar", "Sin clasificar")
                 mp_slug = mp.get("slug", "")
                 mp_intent = mp.get("intent", "")
-                mp_satelites = mp.get("keywords_satelite", [])
-                for kw in mp.get("keywords_incluidas", []):
+                mp_satelites = set(mp.get("keywords_satelite", []))
+
+                # Resolve keywords from micro-cluster indices (1-indexed)
+                cluster_indices = mp.get("micro_clusters_incluidos", [])
+                resolved_keywords = []
+                for idx in cluster_indices:
+                    adj_idx = idx - 1  # Convert 1-indexed to 0-indexed
+                    if 0 <= adj_idx < len(micro_pillar_data):
+                        resolved_keywords.extend(micro_pillar_data[adj_idx].get("keywords", []))
+
+                # Also support legacy keywords_incluidas format
+                resolved_keywords.extend(mp.get("keywords_incluidas", []))
+
+                for kw in resolved_keywords:
                     macro_lookup[kw] = {
                         "macro_pilar": mp_name,
                         "macro_slug": mp_slug,
@@ -571,6 +597,8 @@ async def async_run_analysis(job_id: str, file_path: str, limit: int = 0):
                             "es_satelite_macro": True,
                         }
 
+            add_log(job, "info", f"Macro-pilares resolvieron {len(macro_lookup)} keywords de {len(ok_results)} totales")
+
             # Construir reverse lookup: micro-pilar -> macro-pilar (para rescatar huérfanas)
             micro_to_macro = {}
             for mp in macro_pilares:
@@ -578,9 +606,11 @@ async def async_run_analysis(job_id: str, file_path: str, limit: int = 0):
                 for h2 in mp.get("h2_incluidos", []):
                     micro_to_macro[h2.lower().strip()] = mp_name
 
-            # Actualizar resultados con macro-pilar
+            # Actualizar resultados con macro-pilar (skip error keywords)
             orphan_count = 0
             for result in all_results:
+                if result.get("intencion_clasica") == "Error":
+                    continue
                 kw = result["keyword"]
                 mi = macro_lookup.get(kw)
                 if mi:

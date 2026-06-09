@@ -282,7 +282,10 @@ MACRO_PILLAR_USER_TEMPLATE = """Analiza la siguiente lista de {total_micro} micr
 ---
 Consolida estos micro-clústeres en un máximo de 4-8 Macro-Pilares estratégicos.
 
-IMPORTANTE: Debes incluir ABSOLUTAMENTE TODAS las {total_kws} keywords en el campo "keywords_incluidas" de algún macro-pilar. No dejes ninguna keyword fuera. Si un micro-clúster completo entra en un macro-pilar, incluye todas sus keywords individualmente en la lista.
+IMPORTANTE:
+- En "micro_clusters_incluidos" pon los NÚMEROS de los micro-clústeres que entran en ese macro-pilar (ej: [1, 3, 5, 12]).
+- En "keywords_satelite" solo pon keywords específicas que merecen ser posts de blog independientes (máx 5-10 por macro-pilar).
+- TODOS los micro-clústeres deben quedar asignados a algún macro-pilar.
 
 Responde ÚNICA Y EXCLUSIVAMENTE con un objeto JSON válido. No incluyas bloques de código markdown (como ```json), ni texto introductorio, ni conclusiones. El output debe empezar estrictamente con la llave '{{' y terminar con '}}'.
 
@@ -292,8 +295,8 @@ Responde ÚNICA Y EXCLUSIVAMENTE con un objeto JSON válido. No incluyas bloques
             "nombre_macro_pilar": "Nombre estratégico del pilar consolidado",
             "slug": "/slug-corto-sin-stop-words/",
             "intent": "Comercial|Informacional|Transaccional|Híbrida",
-            "h2_incluidos": ["Micro-cluster 1 como H2", "Micro-cluster 2 como H2"],
-            "keywords_incluidas": ["keyword1", "keyword2", "keyword3"],
+            "h2_incluidos": ["Nombre del micro-cluster 1 como H2", "Nombre del micro-cluster 2 como H2"],
+            "micro_clusters_incluidos": [1, 3, 5, 12],
             "keywords_satelite": ["keyword que merece blog propio"]
         }}
     ],
@@ -346,7 +349,7 @@ async def async_consolidate_macro_pillars(
                 thinking_budget=4096,
             ),
             temperature=0.4,
-            max_output_tokens=4096,
+            max_output_tokens=16384,
             response_mime_type="application/json",
         )
 
