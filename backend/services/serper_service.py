@@ -1,9 +1,83 @@
 import http.client
 import json
 import time
+import asyncio
 import httpx
 from typing import Dict, List, Any
-from config import SERPER_API_KEY, SERP_LANGUAGE, SERP_COUNTRY
+from config import SERPER_API_KEYS, SERP_LANGUAGE, SERP_COUNTRY
+
+
+# ---------------------------------------------------------------------------
+# Multi-key manager: rotates through API keys on credit exhaustion / errors
+# ---------------------------------------------------------------------------
+
+# Error messages from Serper.dev indicating exhausted credits
+_CREDIT_EXHAUSTED_MESSAGES = [
+    "insufficient credits",
+    "api key is invalid",
+    "rate limit",
+    "quota exceeded",
+    "payment required",
+    "forbidden",
+    "unauthorized",
+]
+
+
+class SerperKeyManager:
+    """Thread-safe manager that rotates through multiple Serper API keys."""
+
+    def __init__(self, keys: List[str]):
+        self._keys = list(keys)
+        self._current_index = 0
+        self._exhausted: set[int] = set()
+        self._lock = asyncio.Lock()
+
+    @property
+    def total_keys(self) -> int:
+        return len(self._keys)
+
+    @property
+    def available_keys(self) -> int:
+        return len(self._keys) - len(self._exhausted)
+
+    def get_current_key(self) -> str | None:
+        """Get the current active key, or None if all exhausted."""
+        if not self._keys or len(self._exhausted) >= len(self._keys):
+            return None
+        return self._keys[self._current_index]
+
+    async def mark_exhausted_and_rotate(self) -> str | None:
+        """Mark the current key as exhausted and move to the next available one."""
+        async with self._lock:
+            self._exhausted.add(self._current_index)
+            # Find next non-exhausted key
+            for offset in range(1, len(self._keys) + 1):
+                next_idx = (self._current_index + offset) % len(self._keys)
+                if next_idx not in self._exhausted:
+                    self._current_index = next_idx
+                    return self._keys[self._current_index]
+            return None  # All keys exhausted
+
+    def is_credit_error(self, response_data: dict, status_code: int = 200) -> bool:
+        """Check if the response indicates credit exhaustion or invalid key."""
+        if status_code in (401, 402, 403, 429):
+            return True
+        message = response_data.get("message", "").lower()
+        return any(err in message for err in _CREDIT_EXHAUSTED_MESSAGES)
+
+    def reset(self):
+        """Reset all keys to available (useful between jobs)."""
+        self._exhausted.clear()
+        self._current_index = 0
+
+
+# Global key manager instance
+_key_manager = SerperKeyManager(SERPER_API_KEYS)
+
+
+def get_key_manager() -> SerperKeyManager:
+    """Get the global SerperKeyManager instance."""
+    return _key_manager
 
 
 def search_keyword(keyword: str, num_results: int = 10, language: str = None, country: str = None) -> Dict[str, Any]:
@@ -13,6 +87,11 @@ def search_keyword(keyword: str, num_results: int = 10, language: str = None, co
     """
     gl = country or SERP_COUNTRY
     hl = language or SERP_LANGUAGE
+
+    api_key = _key_manager.get_current_key()
+    if not api_key:
+        return {"message": "All Serper API keys exhausted"}
+
     conn = http.client.HTTPSConnection("google.serper.dev")
     payload = json.dumps({
         "q": keyword,
@@ -21,7 +100,7 @@ def search_keyword(keyword: str, num_results: int = 10, language: str = None, co
         "num": num_results
     })
     headers = {
-        "X-API-KEY": SERPER_API_KEY,
+        "X-API-KEY": api_key,
         "Content-Type": "application/json"
     }
 
@@ -138,7 +217,8 @@ def search_and_extract(keyword: str) -> Dict[str, Any]:
 
 async def async_search_and_extract(keyword: str, client: httpx.AsyncClient, language: str = None, country: str = None) -> Dict[str, Any]:
     """
-    Versión async: busca la keyword usando httpx para procesamiento concurrente.
+    Versión async con fallback multi-key: si una API key se agota,
+    rota automáticamente a la siguiente disponible y reintenta.
     """
     gl = country or SERP_COUNTRY
     hl = language or SERP_LANGUAGE
@@ -148,35 +228,59 @@ async def async_search_and_extract(keyword: str, client: httpx.AsyncClient, lang
         "hl": hl,
         "num": 10
     }
-    headers = {
-        "X-API-KEY": SERPER_API_KEY,
-        "Content-Type": "application/json"
+
+    _empty_result = {
+        "keyword": keyword, "top_10_urls": [], "top_10_domains": set(),
+        "top_5_titles": [], "top_5_snippets": [], "serp_features": [],
+        "people_also_ask": [],
     }
-    try:
-        response = await client.post(
-            "https://google.serper.dev/search",
-            json=payload,
-            headers=headers,
-            timeout=30.0
-        )
-        raw_response = response.json()
-    except Exception as e:
-        print(f"Error async buscando '{keyword}': {e}")
-        return {
-            "keyword": keyword, "top_10_urls": [], "top_10_domains": set(),
-            "top_5_titles": [], "top_5_snippets": [], "serp_features": [],
-            "people_also_ask": [], "error": str(e),
+
+    # Try with current key, rotate on credit errors
+    max_attempts = _key_manager.total_keys
+    for attempt in range(max_attempts):
+        api_key = _key_manager.get_current_key()
+        if not api_key:
+            return {**_empty_result, "error": "All Serper API keys exhausted"}
+
+        headers = {
+            "X-API-KEY": api_key,
+            "Content-Type": "application/json"
         }
 
-    if not raw_response or "organic" not in raw_response:
-        return {
-            "keyword": keyword, "top_10_urls": [], "top_10_domains": set(),
-            "top_5_titles": [], "top_5_snippets": [], "serp_features": [],
-            "people_also_ask": [],
-            "error": raw_response.get("message", "No organic results found"),
-        }
+        try:
+            response = await client.post(
+                "https://google.serper.dev/search",
+                json=payload,
+                headers=headers,
+                timeout=30.0
+            )
+            raw_response = response.json()
+        except Exception as e:
+            print(f"Error async buscando '{keyword}': {e}")
+            return {**_empty_result, "error": str(e)}
 
-    extracted = extract_serp_data(raw_response)
-    extracted["keyword"] = keyword
-    extracted["error"] = None
-    return extracted
+        # Check if this is a credit/auth error → rotate key and retry
+        if _key_manager.is_credit_error(raw_response, response.status_code):
+            key_num = _key_manager._current_index + 1
+            print(f"[SERPER] Key #{key_num} exhausted (status={response.status_code}, msg={raw_response.get('message', '')}). Rotating...")
+            next_key = await _key_manager.mark_exhausted_and_rotate()
+            if next_key is None:
+                return {**_empty_result, "error": "All Serper API keys exhausted"}
+            new_key_num = _key_manager._current_index + 1
+            print(f"[SERPER] Switched to key #{new_key_num} ({_key_manager.available_keys} keys remaining)")
+            continue  # Retry with next key
+
+        # Normal response (no credit error)
+        if not raw_response or "organic" not in raw_response:
+            return {
+                **_empty_result,
+                "error": raw_response.get("message", "No organic results found"),
+            }
+
+        extracted = extract_serp_data(raw_response)
+        extracted["keyword"] = keyword
+        extracted["error"] = None
+        return extracted
+
+    # Exhausted all attempts
+    return {**_empty_result, "error": "All Serper API keys exhausted"}

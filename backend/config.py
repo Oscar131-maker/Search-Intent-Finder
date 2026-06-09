@@ -3,7 +3,17 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-SERPER_API_KEY = os.getenv("SERPER_API_KEY", "")
+# Serper.dev API keys (fallback pool: SERPER_API_KEY, SERPER_API_KEY_2 ... SERPER_API_KEY_6)
+SERPER_API_KEYS: list[str] = [
+    k for k in [
+        os.getenv("SERPER_API_KEY", ""),
+        os.getenv("SERPER_API_KEY_2", ""),
+        os.getenv("SERPER_API_KEY_3", ""),
+        os.getenv("SERPER_API_KEY_4", ""),
+        os.getenv("SERPER_API_KEY_5", ""),
+        os.getenv("SERPER_API_KEY_6", ""),
+    ] if k
+]
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.1-flash-lite")
 

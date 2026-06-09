@@ -15,7 +15,7 @@ import unicodedata
 
 from config import UPLOAD_DIR, RESULTS_DIR
 from deps import get_current_user
-from services.serper_service import async_search_and_extract
+from services.serper_service import async_search_and_extract, get_key_manager
 from services.scraper_service import async_scrape_top_results, format_scraped_for_llm
 from services.llm_service import async_classify_keyword_intent, async_classify_pillar_group, async_consolidate_macro_pillars
 from services.clustering_service import assign_overlap_groups, cluster_for_pillars_tiered
@@ -247,6 +247,12 @@ async def async_run_analysis(job_id: str, file_path: str, limit: int = 0):
 
         job["total"] = len(keywords)
         job["status"] = "analyzing"
+
+        # Reset Serper key manager for this job and log status
+        serper_km = get_key_manager()
+        serper_km.reset()
+        add_log(job, "info", f"Serper API: {serper_km.total_keys} key(s) disponibles para rotación")
+
         add_log(job, "info", f"Inicio del an\u00e1lisis: {len(keywords)} keywords a procesar")
         cols_detected = f"Keyword='{keyword_col}'"
         if volume_col:
@@ -291,6 +297,8 @@ async def async_run_analysis(job_id: str, file_path: str, limit: int = 0):
             }
 
             if serp_data.get("error"):
+                if "keys exhausted" in serp_data["error"].lower():
+                    add_log(job, "error", f"[SERP] TODAS las API keys agotadas. Análisis detenido parcialmente.")
                 add_log(job, "error", f"[SERP] {keyword}: {serp_data['error']}")
                 result_row = {
                     "keyword": keyword,
