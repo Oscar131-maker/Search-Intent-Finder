@@ -2,6 +2,11 @@
 
 Aplicación full-stack para análisis automatizado de intención de búsqueda SEO y clustering de keywords.
 
+## Capturas
+
+![Vista 1](docs/shot-1.png)
+
+
 ## Arquitectura
 
 ```
