@@ -6,7 +6,6 @@ Aplicación full-stack para análisis automatizado de intención de búsqueda SE
 
 ![Vista 1](docs/shot-1.png)
 
-
 ## Arquitectura
 
 ```
